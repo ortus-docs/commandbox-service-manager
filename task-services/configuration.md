@@ -37,6 +37,7 @@ The same settings available to server services also work for task services.
 * **processPriority** - One of the strings `realtime`, `high`, `aboveNormal`, `normal`, `belowNormal`, `idle` _(Windows only)_
 * **CPUAffinity** - The string "all" or CPU IDs, starting from 0 such as "0-2,4" which would use the first, second, third, and 5th CPU core. _(Windows only)_
 * **exitAction** - One of the strings `Restart`, `Ignore`, `Exit`
+* **env** - A struct of ad-hoc environment variables for the service process, in the form `env:NAME=value` on the CLI.  Written into the service definition itself \(`AppEnvironmentExtra` on Windows, `Environment=` on systemd, `EnvironmentVariables` on launchd\), so it's the way to give a service variables it needs *before* CommandBox boots.
 * **restartDelayMS** - Number of milliseconds to delay restart when `exitAction` is `restart`.&#x20;
 * **restartThrottleMS** - Throttles how quickly to restart if the app runs for only a short time. Set the number of milliseconds for this threshold. _(Windows only)_
 * **standardOutPath** - Path to a file to write the "out" logs. Similar to the `server log` but also includes the raw output of the `server start` command itself.  Useful for debugging failed starts.  Read back with `task service log`.  _(Windows and macOS; on Linux the journal is used instead)_
@@ -50,6 +51,25 @@ Note, the `standardOutPath` and `errorOutPath` can be absolute or relative. When
 
 * Paths provided from the CLI are relative to the current working directory of the command
 * Paths provided in `task.cfc` are relative to the location of the `task.cfc` file.
+
+### Environment variables
+
+A service does not inherit your shell's environment, so anything the CLI needs at launch has to be given to it here — which JDK to use, where BoxLang lives, and so on.
+
+```bash
+task service create env:JAVA_HOME=/path/to/jdk21 env:BOXLANG_HOME=/path/to/boxlang
+```
+
+Or in `task.cfc`:
+
+```javascript
+this.service = {
+    env : {
+        JAVA_HOME    : "/path/to/jdk21",
+        BOXLANG_HOME : "/path/to/boxlang"
+    }
+};
+```
 
 On Linux, the systemd journal will be used for the server out. Any issues with startup can be viewed like so:
 

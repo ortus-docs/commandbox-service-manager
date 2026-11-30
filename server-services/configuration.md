@@ -35,6 +35,7 @@ config set server.defaults.service.standardOutPath=logs/out.txt
 * **processPriority** - One of the strings `realtime`, `high`, `aboveNormal`, `normal`, `belowNormal`, `idle` _\(Windows only\)_
 * **CPUAffinity** - The string "all" or CPU IDs, starting from 0 such as "0-2,4" which would use the first, second, third, and 5th CPU core. _\(Windows only\)_
 * **exitAction** - One of the strings `Restart`, `Ignore`, `Exit`
+* **env** - A struct of ad-hoc environment variables for the service process, in the form `env:NAME=value` on the CLI.  Written into the service definition itself \(`AppEnvironmentExtra` on Windows, `Environment=` on systemd, `EnvironmentVariables` on launchd\), so it's the way to give a service variables it needs *before* CommandBox boots.
 * **restartDelayMS** - Number of milliseconds to delay restart when `exitAction` is `restart`. 
 * **lockConfig** - When `true`, the CommandBox start-script generation is skipped on every start after the first, as long as the script already exists.  That makes starts and restarts faster, at the cost of skipping the work CommandBox normally redoes on each start \(engine check, cfconfig, etc.\).
 * **restartThrottleMS** - Throttles how quickly to restart if the app runs for only a short time. Set the number of milliseconds for this threshold. _\(Windows only\)_
@@ -50,6 +51,29 @@ Note, the `standardOutPath` and `errorOutPath` can be absolute or relative. When
 * Paths provided from the CLI are relative to the current working directory of the command
 * Paths provided in `server.json` are relative to the location of the `server.json` file.
 * Paths provided in `server.defaults.service` config defaults are relative to the web root of the server.
+
+### Environment variables
+
+A service does not inherit your shell's environment, so anything the CLI needs at launch has to be given to it here — which JDK to use, where BoxLang lives, and so on.
+
+```bash
+server service create env:JAVA_HOME=/path/to/jdk21 env:BOXLANG_HOME=/path/to/boxlang
+```
+
+Or in `server.json`:
+
+```json
+{
+  "service": {
+    "env": {
+      "JAVA_HOME": "/path/to/jdk21",
+      "BOXLANG_HOME": "/path/to/boxlang"
+    }
+  }
+}
+```
+
+This matters most on macOS, where a service's environment is nearly empty: the CommandBox CLI needs a JDK 21+ of its own, and its BoxLang runtime is resolved from `BOXLANG_INSTALL_HOME`, so a service installed by a normal user needs that set to the user's BoxLang install location.
 
 On Linux, the systemd journal will be used for the server out.  Any issues with startup can be viewed like so:
 

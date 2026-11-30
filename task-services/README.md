@@ -48,3 +48,5 @@ task service create --start
 {% hint style="warning" %}
 Warning: if you don't create a task that keeps running forever, the service will just restart your task every time it stops (the default exit action is `restart`.  This will use a lot more CPU than you want!
 {% endhint %}
+
+On macOS the same rules apply as for server services: a task service created by a normal user is a per-user LaunchAgent managed by that account only, and one created with `sudo` is a system daemon that needs `sudo` for every later command.  See [Server Services](../server-services/README.md) for the details.

@@ -10,6 +10,7 @@ server service start
 server service stop
 server service restart
 server service status
+server service log
 ```
 
 Each of the `server service XXX` commands above accept the same three parameters that every other server command accepts.
@@ -25,7 +26,7 @@ If you provide no params, by default, the commands will find the server in that 
 Create a new service. To customize the service, pass params, set values in your `server.json` or set global config defaults. Use `--start` to also start the service after creating it.
 
 {% hint style="warning" %}
-Note: you must be using an **Administrator** user \(Windows\) or **root** \(\*nix\) to create services. You can start box as such, but keep in mind on \*nix, this changes your runtime user, and thus your CommandBox home.
+Note: you must be using an **Administrator** user \(Windows\) or **root** \(\*nix\) to create services. You can start box as such, but keep in mind on \*nix, this changes your runtime user, and thus your CommandBox home. On macOS a service created by a normal user is a per-user agent and needs no elevation at all.
 {% endhint %}
 
 #### `server service remove`
