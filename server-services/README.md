@@ -29,3 +29,5 @@ sudo box server service create name=myapp username=svcuser
 On Windows and Linux, creating a service requires an Administrator account or `root`.
 
 Service settings come from the `server.json` in the server's web root, so run the service commands from there.  If you'd rather point at a specific config, pass `serverConfigFile=` (or `directory=`) instead of only `name=`.
+
+Everything in the `service` block is embedded into the service definition — the Windows registry entries, the systemd unit, or the macOS plist — when the service is created or updated. Changing it in `server.json` afterwards does not change the installed service: run `server service update` (with `--force` if it's running) to apply the new settings.

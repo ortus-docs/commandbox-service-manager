@@ -37,7 +37,7 @@ config set server.defaults.service.standardOutPath=logs/out.txt
 * **exitAction** - One of the strings `Restart`, `Ignore`, `Exit`
 * **env** - A struct of ad-hoc environment variables for the service process, in the form `env:NAME=value` on the CLI.  Written into the service definition itself \(`AppEnvironmentExtra` on Windows, `Environment=` on systemd, `EnvironmentVariables` on launchd\), so it's the way to give a service variables it needs *before* CommandBox boots.
 * **restartDelayMS** - Number of milliseconds to delay restart when `exitAction` is `restart`. 
-* **lockConfig** - When `true`, the CommandBox start-script generation is skipped on every start after the first, as long as the script already exists.  That makes starts and restarts faster, at the cost of skipping the work CommandBox normally redoes on each start \(engine check, cfconfig, etc.\).
+* **lockConfig** - Default `false`.  When `true`, the service skips asking CommandBox to generate the server's start script \(once that script exists\) and invokes it directly, which makes starts and restarts much faster.  This skips CommandBox's whole `server start` process on every restart, which is the important trade-off to understand: `.env` files are not re-read, CFConfig is not applied, no CF engine or Java version is downloaded, no CF modules or extensions are installed, and no modules or interceptors \(HostUpdater, for example\) fire.  A locked start brings up exactly the same server, with the same settings, as when the service was created.  See [Locked starts](#locked-starts-lockconfig) below.
 * **restartThrottleMS** - Throttles how quickly to restart if the app runs for only a short time. Set the number of milliseconds for this threshold. _\(Windows only\)_
 * **standardOutPath** - Path to a file to write the "out" logs. Similar to the `server log` but also includes the raw output of the `server start` command itself.  Useful for debugging failed starts.  Read back with `server service log`.  _\(Windows and macOS; on Linux the journal is used instead\)_
 * **errorOutPath** - Path to a file to write the "error" logs. Similar to the `server log` but also includes the raw output of the `server start` command itself.  Useful for debugging failed starts.  Can be set to the same path as the "out" log.  Read back with `server service log --error`.  _\(Windows and macOS; on Linux the journal is used instead\)_
@@ -82,6 +82,39 @@ journalctl -u nameOfService
 ```
 
 The same output is available through `server service log`, which runs journalctl for you and passes `-n`, `-f` and `-p err` from its `lines`, `--follow` and `--error` arguments.
+
+### Locked starts \(lockConfig\)
+
+`lockConfig` is **off by default**, and stays off unless you turn it on.
+
+Normally, every service start asks CommandBox to prepare the server: it reads your `server.json` and `.env`, applies CFConfig, resolves and downloads the CF engine and Java version, installs CF modules and extensions, and fires interceptors such as HostUpdater. That's why a first start (and any start after an engine change) can take a while.
+
+With `lockConfig=true`, the service skips all of that and invokes the existing server start script directly:
+
+```bash
+server set service.lockConfig=true
+```
+
+The result is that restarts come back in a fraction of the time, because you're restarting the exact same server, with the same settings, as when the service was created.
+
+That is also the thing to remember about it: **a locked start will not pick up your changes.** Specifically, on a restart none of this happens:
+
+* `.env` files are not re-read
+* CFConfig is not applied
+* no CF engine is downloaded or updated
+* no Java version is downloaded
+* no CF modules or extensions are installed
+* no modules or interceptors fire \(HostUpdater, for example, never runs\)
+
+So if you edit your config, your `.env`, or your engine version and then restart the service, nothing will change and it may look like the service is ignoring you. To pick up those changes, run:
+
+```bash
+server service resetStartScript
+```
+
+That deletes the generated script, so the next start rebuilds it and re-runs the config step. Alternatively, remove and re-create the service, or set `lockConfig` back to `false` for one start.
+
+This is only relevant for server services; `lockConfig` does not apply to task services.
 
 
 

@@ -11,6 +11,7 @@ server service stop
 server service restart
 server service status
 server service log
+server service resetStartScript
 ```
 
 Each of the `server service XXX` commands above accept the same three parameters that every other server command accepts.
@@ -77,6 +78,18 @@ server service log lines=50
 Omit `lines` to show the whole log, and pass `lines=0` to show nothing.
 
 On Windows and macOS the output is read from the `standardOutPath` / `errorOutPath` files the service was created with, so a service without those settings has nothing to show and the command tells you how to add them. On Linux a systemd service writes to the journal, so the command runs `journalctl -u <serviceName>` and passes `-n`, `-f` and `-p err` through, showing whatever journalctl returns.
+
+#### `server service resetStartScript`
+
+Delete the server start script the service generated, so the next start rebuilds it.
+
+```bash
+server service resetStartScript
+```
+
+When a service is created, CommandBox prepares a start script for that server and the service launches from it. A service created with `lockConfig=true` reuses that script on every start and skips CommandBox's config step — which is fast, but also means changes to your config, your `.env` or your engine version don't get picked up. Run this command and the next start rebuilds the script and re-runs that config step, without having to remove and re-create the service.
+
+The service definition itself is not touched, and a running service keeps running — the script is only read when the service starts, so the change takes effect on your next start or restart. If there is nothing to reset, the command says so.
 
 ## CommandBox Home
 

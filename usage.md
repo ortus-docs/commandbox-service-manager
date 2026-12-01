@@ -11,6 +11,7 @@ server service stop
 server service restart
 server service status
 server service log
+server service resetStartScript
 ```
 
 Each of the `server service XXX` commands above accept the same three parameters that every other server command accepts.
